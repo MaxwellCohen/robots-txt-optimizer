@@ -11,6 +11,7 @@ useSeoMeta({
 
 const route = useRoute()
 const router = useRouter()
+const copyWithToast = useCopyWithToast()
 
 function createSide(queryKey: 'a' | 'b') {
   const fetcher = useRobotsFetch()
@@ -25,6 +26,32 @@ function createSide(queryKey: 'a' | 'b') {
 
 const sides = [createSide('a'), createSide('b')] as const
 const labels = { a: 'Before', b: 'After' } as const
+
+const hasShareableQuery = computed(() =>
+  Boolean(route.query.a || route.query.b)
+)
+
+function copyShareLink() {
+  if (!import.meta.client) {
+    return
+  }
+  return copyWithToast(window.location.href, 'Comparison link copied')
+}
+
+function downloadSide(side: typeof sides[number]) {
+  if (!import.meta.client || !side.text.trim()) {
+    return
+  }
+  const blob = new Blob([side.text.endsWith('\n') ? side.text : `${side.text}\n`], {
+    type: 'text/plain;charset=utf-8'
+  })
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = `robots-${side.queryKey}.txt`
+  link.click()
+  URL.revokeObjectURL(objectUrl)
+}
 
 async function load(side: typeof sides[number], updateQuery = true) {
   const url = side.url.trim()
@@ -69,6 +96,19 @@ onMounted(() => {
       <p class="text-muted max-w-2xl mx-auto">
         Load staging and production, or an old and new version, to see which crawlers and paths gain or lose access.
       </p>
+      <div
+        v-if="hasShareableQuery"
+        class="flex justify-center"
+      >
+        <UButton
+          variant="link"
+          size="sm"
+          icon="i-lucide-link"
+          @click="copyShareLink"
+        >
+          Copy link
+        </UButton>
+      </div>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
@@ -77,9 +117,21 @@ onMounted(() => {
         :key="side.queryKey"
         class="space-y-4 rounded-lg bg-default p-4 ring ring-default"
       >
-        <h2 class="font-semibold">
-          {{ labels[side.queryKey] }}
-        </h2>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-semibold">
+            {{ labels[side.queryKey] }}
+          </h2>
+          <UButton
+            v-if="side.text.trim()"
+            variant="link"
+            size="xs"
+            icon="i-lucide-download"
+            class="p-0"
+            @click="downloadSide(side)"
+          >
+            Download
+          </UButton>
+        </div>
         <div class="flex gap-2">
           <UInput
             v-model="side.url"
@@ -89,7 +141,7 @@ onMounted(() => {
           />
           <UButton
             :loading="side.fetcher.loading"
-            icon="i-lucide-download"
+            icon="i-lucide-cloud-download"
             variant="outline"
             @click="load(side)"
           >
