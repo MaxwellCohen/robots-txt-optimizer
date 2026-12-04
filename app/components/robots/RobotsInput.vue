@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FetchError, ValidationIssue } from '@robots-txt-optimizer/core'
 import { getRobotsTemplates } from '@robots-txt-optimizer/core/templates'
+import type { RecentRobotsSnapshot } from '../../composables/useRobotsSnapshots'
 
 const emit = defineEmits<{
   analyzeUrl: [url: string]

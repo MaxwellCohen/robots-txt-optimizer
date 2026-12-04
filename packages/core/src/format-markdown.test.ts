@@ -33,7 +33,7 @@ describe('formatDirectiveSummaryMarkdown', () => {
       userAgents: ['Bot<script>'],
       allow: [],
       disallow: ['/a|b'],
-      other: [{ name: 'Crawl-delay', value: '1\n2' }],
+      other: [{ name: 'Crawl-delay', value: '1\n2', line: 2 }],
       startLine: 1
     }]
     const markdown = formatDirectiveSummaryMarkdown(rows)
