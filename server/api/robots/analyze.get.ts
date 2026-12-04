@@ -4,7 +4,7 @@ import { buildAnalyzeResponseOrHttpError } from '../../utils/analyze-response'
 import { queryList } from '../../utils/query-list'
 import { toHttpError } from '../../utils/robots-errors'
 import { validateUrlQuery } from '../../utils/validate-query'
-import { diagnoseFetch, normalizeRobotsUrl } from '@robots-txt-optimizer/core/fetch'
+import { diagnoseFetch, normalizeRobotsUrl, validateFetchResult } from '@robots-txt-optimizer/core/fetch'
 import { secureFetchRobotsTxt } from '@robots-txt-optimizer/core/node'
 
 /**
@@ -24,15 +24,15 @@ export default defineEventHandler(async (event) => {
   }
 
   const requestedUrl = normalizeRobotsUrl(query.url).toString()
+  const validated = validateFetchResult(fetched)
   const { text, ...fetchInfo } = fetched
-  const ok = fetched.status >= 200 && fetched.status < 300
 
   return {
     url: fetched.finalUrl,
     fetch: fetchInfo,
     diagnostics: diagnoseFetch(fetched, requestedUrl),
-    analysis: ok
-      ? buildAnalyzeResponseOrHttpError(text, { userAgents: query.agents, paths: query.paths })
+    analysis: validated
+      ? buildAnalyzeResponseOrHttpError(validated.text, { userAgents: query.agents, paths: query.paths })
       : null
   }
 })

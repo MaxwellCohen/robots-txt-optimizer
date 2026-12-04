@@ -53,7 +53,7 @@ export function useRobotsFetch() {
     ): Promise<FetchResult | null> {
       lastResult.value = result
       const validated = validateFetchResult(result)
-      if (!validated && result.status !== 404) {
+      if (!validated) {
         error.value = {
           message: `Failed to fetch robots.txt (HTTP ${result.status})`,
           url: url.toString(),
