@@ -18,6 +18,7 @@ export {
 export {
   diagnoseFetch,
   GOOGLE_MAX_ROBOTS_BYTES,
+  looksLikeHtml,
   type FetchDiagnostic,
   type FetchDiagnosticSeverity
 } from './diagnose'

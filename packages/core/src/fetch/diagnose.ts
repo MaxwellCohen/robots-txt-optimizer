@@ -11,7 +11,7 @@ export interface FetchDiagnostic {
 /** Google stops processing robots.txt after this many bytes. */
 export const GOOGLE_MAX_ROBOTS_BYTES = 500 * 1024
 
-function looksLikeHtml(text: string): boolean {
+export function looksLikeHtml(text: string): boolean {
   const head = text.slice(0, 512).trimStart().toLowerCase()
   return head.startsWith('<!doctype html') || head.startsWith('<html') || head.includes('<head')
 }

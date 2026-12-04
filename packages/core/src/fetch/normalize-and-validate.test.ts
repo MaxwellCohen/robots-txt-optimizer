@@ -49,20 +49,51 @@ describe('validateFetchResult', () => {
     source: 'client'
   }
 
-  it('returns null for 404', () => {
-    expect(validateFetchResult({ ...base, status: 404 })).toBeNull()
+  it('treats client errors as an empty robots.txt', () => {
+    for (const status of [401, 403, 404]) {
+      expect(validateFetchResult({ ...base, status, text: 'nope' })).toEqual({
+        ...base,
+        status,
+        text: ''
+      })
+    }
   })
 
-  it('returns null for non-2xx responses', () => {
+  it('rejects rate limits and server errors', () => {
+    expect(validateFetchResult({ ...base, status: 429 })).toBeNull()
     expect(validateFetchResult({ ...base, status: 500 })).toBeNull()
   })
 
-  it('returns null for non-text content types', () => {
-    expect(validateFetchResult({ ...base, contentType: 'application/json' })).toBeNull()
+  it('accepts robots bodies when Content-Type is not text/* but the payload is not HTML', () => {
+    expect(validateFetchResult({ ...base, contentType: 'application/json' })).toEqual({
+      ...base,
+      contentType: 'application/json'
+    })
   })
 
-  it('returns null when the content type is missing', () => {
-    expect(validateFetchResult({ ...base, contentType: null })).toBeNull()
+  it('accepts 2xx when Content-Type is missing but the body is plain robots.txt', () => {
+    expect(validateFetchResult({ ...base, contentType: null })).toEqual({
+      ...base,
+      contentType: null
+    })
+  })
+
+  it('accepts 2xx with a non-text Content-Type when the body is not HTML', () => {
+    expect(validateFetchResult({
+      ...base,
+      contentType: 'application/octet-stream'
+    })).toEqual({
+      ...base,
+      contentType: 'application/octet-stream'
+    })
+  })
+
+  it('rejects HTML error pages even with text/html', () => {
+    expect(validateFetchResult({
+      ...base,
+      contentType: 'text/html',
+      text: '<!doctype html><html><head><title>404</title></head></html>'
+    })).toBeNull()
   })
 
   it('accepts successful text responses', () => {
