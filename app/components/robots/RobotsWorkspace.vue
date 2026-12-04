@@ -39,7 +39,8 @@ async function analyzeUrl(url: string, updateQuery = true) {
     fetchedText.value = result.text
     shareUrl.value = url
     pastedText.value = result.text
-    runAnalysis(result.text)
+    // Empty body is valid (HTTP 4xx → allow-all); keep the analysis panels.
+    runAnalysis(result.text, { allowEmpty: true })
   } else {
     loadedUrl.value = null
     fetchedText.value = null
@@ -55,7 +56,8 @@ watch(pastedText, (text) => {
     fetchedText.value = null
   }
 
-  debouncedAnalyze(text)
+  const allowEmpty = fetchedText.value !== null && text === fetchedText.value
+  debouncedAnalyze(text, { allowEmpty })
   debouncedSyncTextToUrl(text, {
     shareUrl: shareUrl.value,
     fetchedText: fetchedText.value
