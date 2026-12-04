@@ -11,6 +11,7 @@ useSeoMeta({
 
 const route = useRoute()
 const router = useRouter()
+const copyWithToast = useCopyWithToast()
 
 function createSide(queryKey: 'a' | 'b') {
   const fetcher = useRobotsFetch()
@@ -25,6 +26,32 @@ function createSide(queryKey: 'a' | 'b') {
 
 const sides = [createSide('a'), createSide('b')] as const
 const labels = { a: 'Before', b: 'After' } as const
+
+const hasShareableQuery = computed(() =>
+  Boolean(route.query.a || route.query.b)
+)
+
+function copyShareLink() {
+  if (!import.meta.client) {
+    return
+  }
+  return copyWithToast(window.location.href, 'Comparison link copied')
+}
+
+function downloadSide(side: typeof sides[number]) {
+  if (!import.meta.client || !side.text.trim()) {
+    return
+  }
+  const blob = new Blob([side.text.endsWith('\n') ? side.text : `${side.text}\n`], {
+    type: 'text/plain;charset=utf-8'
+  })
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = `robots-${side.queryKey}.txt`
+  link.click()
+  URL.revokeObjectURL(objectUrl)
+}
 
 async function load(side: typeof sides[number], updateQuery = true) {
   const url = side.url.trim()
@@ -69,6 +96,19 @@ onMounted(() => {
       <p class="text-muted max-w-2xl mx-auto">
         Load staging and production, or an old and new version, to see which crawlers and paths gain or lose access.
       </p>
+      <div
+        v-if="hasShareableQuery"
+        class="flex justify-center"
+      >
+        <UButton
+          variant="link"
+          size="sm"
+          icon="i-lucide-link"
+          @click="copyShareLink"
+        >
+          Copy link
+        </UButton>
+      </div>
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
@@ -77,32 +117,54 @@ onMounted(() => {
         :key="side.queryKey"
         class="space-y-4 rounded-lg bg-default p-4 ring ring-default"
       >
-        <h2 class="font-semibold">
-          {{ labels[side.queryKey] }}
-        </h2>
-        <div class="flex gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-semibold">
+            {{ labels[side.queryKey] }}
+          </h2>
+          <UButton
+            v-if="side.text.trim()"
+            variant="link"
+            size="xs"
+            icon="i-lucide-download"
+            class="p-0"
+            @click="downloadSide(side)"
+          >
+            Download
+          </UButton>
+        </div>
+        <div class="flex flex-col gap-2 sm:flex-row">
           <UInput
             v-model="side.url"
             placeholder="example.com"
             class="flex-1"
+            autocomplete="url"
+            inputmode="url"
+            :aria-label="`${labels[side.queryKey]} website URL`"
+            :disabled="side.fetcher.loading"
             @keyup.enter="load(side)"
           />
           <UButton
             :loading="side.fetcher.loading"
-            icon="i-lucide-download"
+            :disabled="!side.url.trim()"
+            icon="i-lucide-cloud-download"
             variant="outline"
+            class="sm:shrink-0"
             @click="load(side)"
           >
             Fetch
           </UButton>
         </div>
-        <UAlert
+        <div
           v-if="side.fetcher.error"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-alert-circle"
-          :title="side.fetcher.error.message"
-        />
+          role="alert"
+        >
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-circle"
+            :title="side.fetcher.error.message"
+          />
+        </div>
         <RobotsLineNumberTextarea
           v-model="side.text"
           :aria-label="`${labels[side.queryKey]} robots.txt content`"
@@ -113,12 +175,16 @@ onMounted(() => {
       </div>
     </div>
 
-    <UCard v-if="comparison">
+    <UCard
+      v-if="comparison"
+      :ui="{ root: 'overflow-hidden' }"
+    >
       <template #header>
         <div class="flex items-center gap-2">
           <UIcon
             name="i-lucide-git-compare"
             class="size-5"
+            aria-hidden="true"
           />
           <h2 class="font-semibold">
             Differences
@@ -127,5 +193,11 @@ onMounted(() => {
       </template>
       <RobotsComparisonDetails :comparison="comparison" />
     </UCard>
+    <UEmpty
+      v-else
+      icon="i-lucide-files"
+      title="Add two robots.txt files"
+      description="Fetch staging and production, or paste before and after content, to see what changed."
+    />
   </div>
 </template>

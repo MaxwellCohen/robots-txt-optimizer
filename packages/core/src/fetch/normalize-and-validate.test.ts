@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RobotsUrlError } from './errors'
 import { normalizeRobotsUrl } from './normalize-url'
+import { looksLikeJsonDocument } from './diagnose'
 import { isSuccessfulRobotsFetch, isTextResponse, validateFetchResult } from './validate-response'
 import type { FetchResult } from '../types'
 
@@ -49,24 +50,90 @@ describe('validateFetchResult', () => {
     source: 'client'
   }
 
-  it('returns null for 404', () => {
-    expect(validateFetchResult({ ...base, status: 404 })).toBeNull()
+  it('treats client errors as an empty robots.txt', () => {
+    for (const status of [401, 403, 404]) {
+      expect(validateFetchResult({ ...base, status, text: 'nope' })).toEqual({
+        ...base,
+        status,
+        text: ''
+      })
+    }
   })
 
-  it('returns null for non-2xx responses', () => {
+  it('rejects rate limits and server errors', () => {
+    expect(validateFetchResult({ ...base, status: 429 })).toBeNull()
     expect(validateFetchResult({ ...base, status: 500 })).toBeNull()
   })
 
-  it('returns null for non-text content types', () => {
-    expect(validateFetchResult({ ...base, contentType: 'application/json' })).toBeNull()
+  it('accepts mislabeled application/json when the body is plain robots.txt', () => {
+    expect(validateFetchResult({ ...base, contentType: 'application/json' })).toEqual({
+      ...base,
+      contentType: 'application/json'
+    })
   })
 
-  it('returns null when the content type is missing', () => {
-    expect(validateFetchResult({ ...base, contentType: null })).toBeNull()
+  it('rejects JSON API error bodies even when Content-Type is text/plain', () => {
+    expect(validateFetchResult({
+      ...base,
+      contentType: 'text/plain',
+      text: '{"error":"not found","status":404}'
+    })).toBeNull()
+  })
+
+  it('rejects JSON API error bodies with application/json', () => {
+    expect(validateFetchResult({
+      ...base,
+      contentType: 'application/json',
+      text: '{"message":"Internal Server Error"}'
+    })).toBeNull()
+  })
+
+  it('accepts 2xx when Content-Type is missing but the body is plain robots.txt', () => {
+    expect(validateFetchResult({ ...base, contentType: null })).toEqual({
+      ...base,
+      contentType: null
+    })
+  })
+
+  it('accepts 2xx with a non-text Content-Type when the body is not HTML', () => {
+    expect(validateFetchResult({
+      ...base,
+      contentType: 'application/octet-stream'
+    })).toEqual({
+      ...base,
+      contentType: 'application/octet-stream'
+    })
+  })
+
+  it('rejects HTML error pages even with text/html', () => {
+    expect(validateFetchResult({
+      ...base,
+      contentType: 'text/html',
+      text: '<!doctype html><html><head><title>404</title></head></html>'
+    })).toBeNull()
   })
 
   it('accepts successful text responses', () => {
     expect(validateFetchResult(base)).toEqual(base)
+  })
+})
+
+describe('looksLikeJsonDocument', () => {
+  it('detects object and array JSON documents', () => {
+    expect(looksLikeJsonDocument('{"error":true}')).toBe(true)
+    expect(looksLikeJsonDocument('[{"id":1}]')).toBe(true)
+  })
+
+  it('rejects robots.txt and non-JSON text', () => {
+    expect(looksLikeJsonDocument('User-agent: *\nDisallow:')).toBe(false)
+    expect(looksLikeJsonDocument('{not json')).toBe(false)
+    expect(looksLikeJsonDocument('"just a string"')).toBe(false)
+  })
+
+  it('does not treat oversized non-json Content-Type bodies as JSON without parsing', () => {
+    const huge = `{${'x'.repeat(70_000)}`
+    expect(looksLikeJsonDocument(huge, 'text/plain')).toBe(false)
+    expect(looksLikeJsonDocument(huge, 'application/json')).toBe(true)
   })
 })
 

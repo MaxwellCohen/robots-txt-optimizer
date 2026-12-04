@@ -120,6 +120,7 @@ const tableData = computed(() =>
         v-if="tableData.length > 0"
         :data="tableData"
         :columns="columns"
+        :ui="{ root: 'overflow-x-auto' }"
       >
         <template #verdict-cell="{ row }">
           <UBadge
@@ -130,6 +131,12 @@ const tableData = computed(() =>
           </UBadge>
         </template>
       </UTable>
+      <UEmpty
+        v-else
+        icon="i-lucide-route"
+        title="No paths to simulate"
+        description="Add at least one user-agent and path to see allow/block verdicts."
+      />
     </div>
   </RobotsCollapsibleCard>
 </template>

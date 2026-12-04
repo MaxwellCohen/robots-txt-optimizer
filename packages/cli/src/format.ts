@@ -18,7 +18,8 @@ check options:
   --expect-blocked <a:p>   Fail unless user-agent <a> is blocked from <p> (repeatable)
   --check-sitemaps         Fetch Sitemap: URLs and fail if robots.txt blocks
                            any URL they list
-  --format <format>        text (default), json, or github (workflow annotations)
+  --format <format>        text (default), json, github (workflow annotations),
+                           or markdown (full analysis report)
   --path-label <name>      File name to use in github annotations
 
 optimize options:

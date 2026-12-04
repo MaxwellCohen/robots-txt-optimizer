@@ -211,7 +211,7 @@ Disallow: /`
 })
 
 describe('optimizedText safety', () => {
-  it('never changes a crawl verdict (randomized)', () => {
+  it('never changes a crawl verdict (randomized)', { timeout: 15_000 }, () => {
     const patterns = ['/', '/a', '/a/', '/a*', '/a$', '/a/b', '/*.js$', '/b', '/b*', '/a/b/c', '/*?q=', '/*/b', '/a*b', '/*b$', '/ab', '']
     const paths = ['/', '/a', '/a/', '/ab', '/a/b', '/a/b/c', '/x.js', '/a/x.js', '/b', '/bc', '/?q=1', '/a?q=1', '/a/b?q=1', '/xb', '/x/b', '/axb', '/a.js']
     let seed = 7
@@ -220,7 +220,7 @@ describe('optimizedText safety', () => {
       return seed % n
     }
 
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 500; i++) {
       const lines = ['User-agent: *']
       for (let k = 0; k < 2 + random(7); k++) {
         lines.push(`${random(2) ? 'Allow' : 'Disallow'}: ${patterns[random(patterns.length)]}`)

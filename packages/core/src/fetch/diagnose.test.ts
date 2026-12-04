@@ -29,4 +29,13 @@ describe('diagnoseFetch', () => {
     expect(titles({ ...okResult, hasBom: true })).toContain('Starts with a UTF-8 byte order mark')
     expect(titles({ ...okResult, redirected: true, finalUrl: 'https://example.com/' })).toContain('Redirects away from robots.txt')
   })
+
+  it('flags JSON API error bodies', () => {
+    const titles = diagnoseFetch({
+      ...okResult,
+      text: '{"error":"not found"}',
+      contentType: 'application/json'
+    }).map(d => d.title)
+    expect(titles).toContain('Response is a JSON document')
+  })
 })

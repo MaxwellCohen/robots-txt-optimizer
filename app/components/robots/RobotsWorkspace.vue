@@ -3,6 +3,7 @@ import {
   defaultSimulationConfig,
   type SimulationConfig
 } from '@robots-txt-optimizer/core/simulation-config'
+import { diagnoseFetch } from '@robots-txt-optimizer/core/fetch'
 
 const route = useRoute()
 const router = useRouter()
@@ -38,7 +39,8 @@ async function analyzeUrl(url: string, updateQuery = true) {
     fetchedText.value = result.text
     shareUrl.value = url
     pastedText.value = result.text
-    runAnalysis(result.text)
+    // Empty body is valid (HTTP 4xx → allow-all); keep the analysis panels.
+    runAnalysis(result.text, { allowEmpty: true })
   } else {
     loadedUrl.value = null
     fetchedText.value = null
@@ -54,7 +56,8 @@ watch(pastedText, (text) => {
     fetchedText.value = null
   }
 
-  debouncedAnalyze(text)
+  const allowEmpty = fetchedText.value !== null && text === fetchedText.value
+  debouncedAnalyze(text, { allowEmpty })
   debouncedSyncTextToUrl(text, {
     shareUrl: shareUrl.value,
     fetchedText: fetchedText.value
@@ -121,6 +124,27 @@ watch(simulationFromQuery, (encoded, previous) => {
 watch(simulationConfig, (config) => {
   debouncedSyncSimulationToUrl(config)
 }, { deep: true })
+
+/** Empty analysis from a client 4xx robots.txt response (crawlers assume no restrictions). */
+const missingRobotsBanner = computed(() => {
+  const result = lastResult.value
+  // Only while the editor still shows the empty fetched body — not after the user clears pasted edits.
+  if (!result || !analysis.value || fetchedText.value === null || fetchedText.value.trim()) {
+    return null
+  }
+  if (result.status === 429 || result.status < 400 || result.status >= 500) {
+    return null
+  }
+  return result.status
+})
+
+const reportDiagnostics = computed(() =>
+  lastResult.value
+    ? diagnoseFetch(lastResult.value, lastRequestedUrl.value ?? undefined)
+    : undefined
+)
+
+const reportSource = computed(() => loadedUrl.value || shareUrl.value || null)
 </script>
 
 <template>
@@ -140,6 +164,15 @@ watch(simulationConfig, (config) => {
       :previous="previousSnapshot"
       :current="fetchedText"
       @dismiss="previousSnapshot = null"
+    />
+
+    <UAlert
+      v-if="missingRobotsBanner"
+      color="primary"
+      variant="subtle"
+      icon="i-lucide-info"
+      title="No robots.txt found"
+      :description="`The server returned HTTP ${missingRobotsBanner}. Crawlers treat that as 'no restrictions', so every URL may be crawled. The analysis below reflects an empty file.`"
     />
 
     <RobotsFetchDiagnostics
@@ -170,6 +203,12 @@ watch(simulationConfig, (config) => {
         :document="analysis.document"
         :suggestions="analysis.suggestions"
         @apply-text="pastedText = $event"
+      />
+
+      <RobotsAnalysisReport
+        :analysis="analysis"
+        :source="reportSource"
+        :diagnostics="reportDiagnostics"
       />
     </template>
   </div>

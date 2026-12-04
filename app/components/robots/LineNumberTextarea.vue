@@ -16,6 +16,7 @@ const model = defineModel<string>({ default: '' })
 
 const gutterEl = useTemplateRef<HTMLElement>('gutter')
 const highlightEl = useTemplateRef<HTMLElement>('highlight')
+const errorsId = useId()
 
 const { lineCount, lineNumbers, syncScroll } = useLineGutter(model)
 
@@ -83,10 +84,20 @@ const errorLineNumbers = computed(() => {
         :rows="rows"
         :placeholder="placeholder"
         :aria-label="ariaLabel"
+        :aria-invalid="errorLineNumbers.length > 0"
+        :aria-describedby="errorLineNumbers.length > 0 ? errorsId : undefined"
         spellcheck="false"
         class="relative z-10 min-h-0 w-full h-full resize-y border-0 bg-transparent px-3 py-2 text-sm font-mono leading-5 outline-none"
         @scroll="syncScroll($event, gutterEl, highlightEl)"
       />
+      <p
+        v-if="errorLineNumbers.length > 0"
+        :id="errorsId"
+        class="sr-only"
+      >
+        Syntax errors on line{{ errorLineNumbers.length === 1 ? '' : 's' }}
+        {{ errorLineNumbers.join(', ') }}
+      </p>
     </div>
   </div>
 </template>

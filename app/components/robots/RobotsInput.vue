@@ -18,6 +18,38 @@ const pastedText = defineModel<string>('text', { default: '' })
 
 const textPlaceholder = 'User-agent: *\nDisallow: /private/'
 
+const route = useRoute()
+const copyWithToast = useCopyWithToast()
+
+const canExport = computed(() => pastedText.value.trim().length > 0)
+const canAnalyze = computed(() => url.value.trim().length > 0)
+
+function copyShareLink() {
+  if (!import.meta.client) {
+    return
+  }
+  return copyWithToast(window.location.href, 'Analysis link copied')
+}
+
+function downloadRobotsTxt() {
+  if (!import.meta.client || !canExport.value) {
+    return
+  }
+  const blob = new Blob([pastedText.value.endsWith('\n') ? pastedText.value : `${pastedText.value}\n`], {
+    type: 'text/plain;charset=utf-8'
+  })
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = 'robots.txt'
+  link.click()
+  URL.revokeObjectURL(objectUrl)
+}
+
+const hasShareableQuery = computed(() =>
+  Boolean(route.query.url || route.query.r)
+)
+
 function submitUrl() {
   if (url.value.trim()) {
     emit('analyzeUrl', url.value.trim())
@@ -63,16 +95,22 @@ const templateItems = computed(() => [
         label="Website URL"
         hint="We'll fetch /robots.txt from this site"
       >
-        <div class="flex gap-2">
+        <div class="flex flex-col gap-2 sm:flex-row">
           <UInput
             v-model="url"
             placeholder="example.com"
             class="flex-1"
+            autocomplete="url"
+            inputmode="url"
+            aria-label="Website URL to fetch robots.txt from"
+            :disabled="props.loading"
             @keyup.enter="submitUrl"
           />
           <UButton
             :loading="props.loading"
+            :disabled="!canAnalyze"
             icon="i-lucide-search"
+            class="sm:shrink-0"
             @click="submitUrl"
           >
             Analyze
@@ -116,21 +154,43 @@ const templateItems = computed(() => [
 
       <UFormField label="robots.txt content">
         <template #hint>
-          <UDropdownMenu
-            :items="templateItems"
-            :content="{ align: 'end' }"
-            :ui="{ content: 'w-80', itemDescription: 'whitespace-normal' }"
-          >
+          <div class="flex flex-wrap items-center justify-end gap-2">
             <UButton
+              v-if="hasShareableQuery"
               variant="link"
               size="xs"
-              icon="i-lucide-layout-template"
-              trailing-icon="i-lucide-chevron-down"
+              icon="i-lucide-link"
               class="p-0"
+              @click="copyShareLink"
             >
-              Start from a template
+              Copy link
             </UButton>
-          </UDropdownMenu>
+            <UButton
+              v-if="canExport"
+              variant="link"
+              size="xs"
+              icon="i-lucide-download"
+              class="p-0"
+              @click="downloadRobotsTxt"
+            >
+              Download
+            </UButton>
+            <UDropdownMenu
+              :items="templateItems"
+              :content="{ align: 'end' }"
+              :ui="{ content: 'w-80', itemDescription: 'whitespace-normal' }"
+            >
+              <UButton
+                variant="link"
+                size="xs"
+                icon="i-lucide-layout-template"
+                trailing-icon="i-lucide-chevron-down"
+                class="p-0"
+              >
+                Start from a template
+              </UButton>
+            </UDropdownMenu>
+          </div>
         </template>
         <RobotsLineNumberTextarea
           v-model="pastedText"

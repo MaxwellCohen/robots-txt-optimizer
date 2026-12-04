@@ -24,22 +24,26 @@ useHead({
       <div class="w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 h-full">
         <NuxtLink
           to="/"
-          class="flex items-center gap-2 font-semibold"
+          class="flex items-center gap-2 font-semibold min-w-0"
+          aria-label="Robots.txt Optimizer home"
         >
           <AppLogo />
-          <span>Robots.txt Optimizer</span>
+          <span class="truncate">Robots.txt Optimizer</span>
         </NuxtLink>
 
-        <div class="flex items-center gap-1.5">
+        <nav
+          class="flex items-center gap-1.5"
+          aria-label="Primary"
+        >
           <NuxtLink
             to="/compare"
-            class="rounded-md inline-flex items-center px-2.5 py-1.5 text-sm text-muted hover:text-default hover:bg-elevated"
+            class="rounded-md inline-flex items-center px-2.5 py-2 text-sm text-muted hover:text-default hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
           >
             Compare
           </NuxtLink>
           <NuxtLink
             to="/about"
-            class="rounded-md inline-flex items-center px-2.5 py-1.5 text-sm text-muted hover:text-default hover:bg-elevated"
+            class="rounded-md inline-flex items-center px-2.5 py-2 text-sm text-muted hover:text-default hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
           >
             About
           </NuxtLink>
@@ -52,12 +56,12 @@ useHead({
             to="https://github.com/MaxwellCohen/robots-txt-optimizer"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="GitHub"
+            aria-label="GitHub repository"
             icon="i-lucide-github"
             color="neutral"
             variant="ghost"
           />
-        </div>
+        </nav>
       </div>
     </header>
 
