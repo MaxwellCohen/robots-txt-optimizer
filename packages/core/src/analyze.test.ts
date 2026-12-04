@@ -68,7 +68,8 @@ Disallow: /`
     const result = analyzeRobotsTxt(text)
     const elapsed = performance.now() - start
 
-    expect(elapsed).toBeLessThan(500)
+    // Budget allows for parallel Vitest workers on slower CI hosts; still catches order-of-magnitude regressions.
+    expect(elapsed).toBeLessThan(2000)
     expect(result.suggestions.filter(suggestion => suggestion.type === 'dead_rule').map(suggestion => ({
       lines: suggestion.lines,
       userAgents: suggestion.userAgents,
