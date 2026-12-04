@@ -121,6 +121,18 @@ watch(simulationFromQuery, (encoded, previous) => {
 watch(simulationConfig, (config) => {
   debouncedSyncSimulationToUrl(config)
 }, { deep: true })
+
+/** Empty analysis from a client 4xx robots.txt response (crawlers assume no restrictions). */
+const missingRobotsBanner = computed(() => {
+  const result = lastResult.value
+  if (!result || !analysis.value || pastedText.value.trim()) {
+    return null
+  }
+  if (result.status === 429 || result.status < 400 || result.status >= 500) {
+    return null
+  }
+  return result.status
+})
 </script>
 
 <template>
@@ -140,6 +152,15 @@ watch(simulationConfig, (config) => {
       :previous="previousSnapshot"
       :current="fetchedText"
       @dismiss="previousSnapshot = null"
+    />
+
+    <UAlert
+      v-if="missingRobotsBanner"
+      color="primary"
+      variant="subtle"
+      icon="i-lucide-info"
+      title="No robots.txt found"
+      :description="`The server returned HTTP ${missingRobotsBanner}. Crawlers treat that as 'no restrictions', so every URL may be crawled. The analysis below reflects an empty file.`"
     />
 
     <RobotsFetchDiagnostics
