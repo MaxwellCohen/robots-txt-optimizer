@@ -46,6 +46,10 @@ export {
 export { explainPattern, explainOtherDirective } from './explain-pattern'
 export { formatDirectiveSummaryMarkdown } from './format-markdown'
 export {
+  escapeMarkdownTableCell,
+  fenceMarkdownCodeBlock
+} from './markdown-escape'
+export {
   formatAnalysisReport,
   type AnalysisReportDiagnostic,
   type AnalysisReportOptions

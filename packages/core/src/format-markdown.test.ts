@@ -26,4 +26,19 @@ describe('formatDirectiveSummaryMarkdown', () => {
     expect(markdown).toContain('`/about$`')
     expect(markdown).toContain('<br>')
   })
+
+  it('escapes HTML and pipes in user-agent and pattern cells', () => {
+    const rows: DirectiveSummaryRow[] = [{
+      groupIndex: 0,
+      userAgents: ['Bot<script>'],
+      allow: [],
+      disallow: ['/a|b'],
+      other: [{ name: 'Crawl-delay', value: '1\n2' }],
+      startLine: 1
+    }]
+    const markdown = formatDirectiveSummaryMarkdown(rows)
+    expect(markdown).toContain('Bot&lt;script&gt;')
+    expect(markdown).toContain('/a\\|b')
+    expect(markdown).toContain('1<br>2')
+  })
 })
