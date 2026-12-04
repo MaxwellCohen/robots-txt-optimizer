@@ -39,8 +39,9 @@ const presets = Object.entries(CRAWLER_POLICY_PRESETS) as [CrawlerPolicyPreset, 
 
 const draftPolicy = ref<CrawlerPolicy>({})
 
-watch(() => props.access, (access) => {
-  draftPolicy.value = crawlerPolicyFromAccess(access)
+// Reseed only when the robots text changes — not on every new access array from re-analysis.
+watch(() => props.document.raw, () => {
+  draftPolicy.value = crawlerPolicyFromAccess(props.access)
 }, { immediate: true })
 
 function setAction(token: string, action: CrawlerPolicyAction) {

@@ -95,9 +95,12 @@ export function useRobotsAnalysis() {
   if (import.meta.client) {
     onBeforeUnmount(() => {
       generation++
+      for (const [, waiters] of pending) {
+        waiters.reject(new Error('Analysis worker disposed'))
+      }
+      pending.clear()
       worker?.terminate()
       worker = null
-      pending.clear()
     })
   }
 
