@@ -27,19 +27,29 @@ async function runCheck(input: LoadedInput, values: CliValues, io: CliIO): Promi
     throw new UsageError(`--format must be text, json, or github (got "${format}")`)
   }
 
-  const analysis = analyzeRobotsTxt(input.text)
+  const analysisText = input.fetchRejected ? '' : input.text
+  const analysis = analyzeRobotsTxt(analysisText)
   const doc = analysis.document
   const issues = analysis.validation.issues
   const failures: CheckFailure[] = []
 
   const diagnostics = input.fetchStatus !== undefined
-    ? diagnoseFetch({ text: input.text, status: input.fetchStatus, finalUrl: input.label, contentType: null, source: 'server' })
-        .filter(d => d.severity === 'error' || d.severity === 'warning')
+    ? diagnoseFetch({
+        text: input.text,
+        status: input.fetchStatus,
+        finalUrl: input.label,
+        contentType: input.fetchContentType ?? null,
+        source: 'server'
+      }).filter(d => d.severity === 'error' || d.severity === 'warning')
     : []
   for (const diagnostic of diagnostics) {
     if (diagnostic.severity === 'error') {
       failures.push({ message: `${diagnostic.title}: ${diagnostic.detail}` })
     }
+  }
+
+  if (input.fetchRejected && failures.length === 0) {
+    failures.push({ message: `Could not use robots.txt from ${input.label}: HTTP ${input.fetchStatus}` })
   }
 
   const failingIssues = issues.filter(issue =>
@@ -197,15 +207,24 @@ function runCrawlers(input: LoadedInput, values: CliValues, io: CliIO): number {
 
 /**
  * Guards commands that act on the file's content: a failed fetch must not be
- * read as an empty (allow-all) robots.txt. A 404 genuinely means "no rules".
+ * read as an empty (allow-all) robots.txt. Client 4xx (except 429) means "no rules".
  */
 function requireFetched(input: LoadedInput, io: CliIO, options: { allowMissing: boolean }): void {
   const status = input.fetchStatus
-  if (status === undefined || (status >= 200 && status < 300)) {
+  if (status === undefined) {
     return
   }
-  if (status === 404 && options.allowMissing) {
-    io.stderr(`Note: ${input.label} returned HTTP 404; treating it as an empty robots.txt (everything allowed)\n`)
+  if (!input.fetchRejected && status >= 200 && status < 300) {
+    return
+  }
+  if (
+    options.allowMissing
+    && !input.fetchRejected
+    && status >= 400
+    && status < 500
+    && status !== 429
+  ) {
+    io.stderr(`Note: ${input.label} returned HTTP ${status}; treating it as an empty robots.txt (everything allowed)\n`)
     return
   }
   throw new UsageError(`Could not fetch ${input.label}: HTTP ${status}`)

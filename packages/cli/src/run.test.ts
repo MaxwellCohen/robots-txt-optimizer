@@ -76,6 +76,16 @@ describe('check', () => {
     expect(await run(['check', 'example.com'], io)).toBe(1)
   })
 
+  it('fails when robots.txt is an HTML soft-404', async () => {
+    const { io, out } = createIO({})
+    io.fetch = (async () => new Response('<!doctype html><html><head></head></html>', {
+      status: 200,
+      headers: { 'content-type': 'text/html' }
+    })) as typeof fetch
+    expect(await run(['check', 'example.com'], io)).toBe(1)
+    expect(out()).toContain('HTML')
+  })
+
   it('refuses to treat a failed fetch as an empty file', async () => {
     const { io, out, err } = createIO({})
     io.fetch = (async () => new Response('down', { status: 503 })) as typeof fetch
@@ -86,10 +96,24 @@ describe('check', () => {
     expect(err()).toContain('HTTP 503')
   })
 
+  it('refuses to treat a rate-limited fetch as an empty file', async () => {
+    const { io, err } = createIO({})
+    io.fetch = (async () => new Response('slow down', { status: 429 })) as typeof fetch
+    expect(await run(['crawlers', 'example.com'], io)).toBe(2)
+    expect(err()).toContain('HTTP 429')
+  })
+
   it('treats a 404 as an empty robots.txt for crawlers', async () => {
     const { io, err } = createIO({})
     expect(await run(['crawlers', 'example.com'], io)).toBe(0)
     expect(err()).toContain('HTTP 404')
+  })
+
+  it('treats other client errors as an empty robots.txt for crawlers', async () => {
+    const { io, err } = createIO({})
+    io.fetch = (async () => new Response('forbidden', { status: 403 })) as typeof fetch
+    expect(await run(['crawlers', 'example.com'], io)).toBe(0)
+    expect(err()).toContain('HTTP 403')
   })
 
   it('prints the version', async () => {

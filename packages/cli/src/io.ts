@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { fetchRobotsTxt, normalizeRobotsUrl } from '@robots-txt-optimizer/core/fetch'
+import { fetchRobotsTxt, normalizeRobotsUrl, validateFetchResult } from '@robots-txt-optimizer/core/fetch'
 import pkg from '../package.json' with { type: 'json' }
 import { UsageError } from './args'
 
@@ -38,6 +38,12 @@ export interface LoadedInput {
   /** Local file path, if the input was a file. */
   file?: string
   fetchStatus?: number
+  fetchContentType?: string | null
+  /**
+   * True when the HTTP response cannot be treated as robots.txt
+   * (5xx, 429, HTML soft-404, etc.). Check still runs diagnostics on the raw body.
+   */
+  fetchRejected?: boolean
 }
 
 /**
@@ -71,5 +77,22 @@ export async function loadInput(input: string, io: CliIO): Promise<LoadedInput> 
 
   const url = normalizeRobotsUrl(input)
   const result = await fetchRobotsTxt(url, { fetch: io.fetch, userAgent: USER_AGENT, source: 'server' })
-  return { text: result.status >= 200 && result.status < 300 ? result.text : '', label: result.finalUrl, fetchStatus: result.status }
+  const validated = validateFetchResult(result)
+  if (validated) {
+    return {
+      text: validated.text,
+      label: result.finalUrl,
+      fetchStatus: result.status,
+      fetchContentType: result.contentType
+    }
+  }
+
+  // Keep the raw body for fetch diagnostics (e.g. HTML soft-404), but mark it unusable.
+  return {
+    text: result.text,
+    label: result.finalUrl,
+    fetchStatus: result.status,
+    fetchContentType: result.contentType,
+    fetchRejected: true
+  }
 }
