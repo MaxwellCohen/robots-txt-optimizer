@@ -46,4 +46,20 @@ describe('formatAnalysisReport', () => {
     expect(report).toContain('Validation: **passed**')
     expect(report).toContain('_No optimizations suggested._')
   })
+
+  it('uses a longer fence when optimized text contains backticks', () => {
+    const text = 'User-agent: *\nDisallow: /admin\nDisallow: /admin\n\n# note ```keep```\n'
+    const report = formatAnalysisReport(analyzeRobotsTxt(text))
+    expect(report).toMatch(/````robots\.txt\n[\s\S]*note ```keep```[\s\S]*\n````/)
+  })
+
+  it('escapes HTML and newlines in issue messages', () => {
+    const analysis = analyzeRobotsTxt('User-agent: *\nDisallow: /\n')
+    // Force a message through diagnostics options that include HTML-like text
+    const report = formatAnalysisReport(analysis, {
+      diagnostics: [{ severity: 'warning', title: 'A|B', detail: 'line1\n<script>x</script>' }]
+    })
+    expect(report).toContain('A\\|B')
+    expect(report).toContain('line1<br>&lt;script&gt;x&lt;/script&gt;')
+  })
 })

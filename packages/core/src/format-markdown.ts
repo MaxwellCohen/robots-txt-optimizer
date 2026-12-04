@@ -1,12 +1,9 @@
 import type { DirectiveSummaryRow } from './types'
 import { explainOtherDirective, explainPattern } from './explain-pattern'
+import { escapeMarkdownTableCell } from './markdown-escape'
 
 function mdCode(value: string): string {
   return `\`${value.replace(/`/g, '\\`')}\``
-}
-
-function escapeTableCell(value: string): string {
-  return value.replace(/\|/g, '\\|').replace(/\n/g, '<br>')
 }
 
 function formatPatternList(
@@ -19,11 +16,11 @@ function formatPatternList(
   }
 
   return patterns
-    .map(pattern => `${mdCode(pattern)} — ${explainPattern(
+    .map(pattern => escapeMarkdownTableCell(`${mdCode(pattern)} — ${explainPattern(
       pattern,
       effect,
       effect === 'disallow' ? { allowPatterns } : undefined
-    )}`)
+    )}`))
     .join('<br>')
 }
 
@@ -33,7 +30,9 @@ function formatOtherList(items: DirectiveSummaryRow['other']): string {
   }
 
   return items
-    .map(item => `${mdCode(`${item.name}: ${item.value}`)} — ${explainOtherDirective(item.name, item.value)}`)
+    .map(item => escapeMarkdownTableCell(
+      `${mdCode(`${item.name}: ${item.value}`)} — ${explainOtherDirective(item.name, item.value)}`
+    ))
     .join('<br>')
 }
 
@@ -42,7 +41,7 @@ function formatUserAgents(agents: string[]): string {
     return '—'
   }
 
-  return agents.map(agent => mdCode(agent)).join(', ')
+  return agents.map(agent => escapeMarkdownTableCell(mdCode(agent))).join(', ')
 }
 
 export function formatDirectiveSummaryMarkdown(rows: DirectiveSummaryRow[]): string {
@@ -60,10 +59,10 @@ export function formatDirectiveSummaryMarkdown(rows: DirectiveSummaryRow[]): str
   for (const row of rows) {
     lines.push([
       '|',
-      escapeTableCell(formatUserAgents(row.userAgents)),
-      escapeTableCell(formatPatternList(row.allow, 'allow')),
-      escapeTableCell(formatPatternList(row.disallow, 'disallow', row.allow)),
-      escapeTableCell(formatOtherList(row.other)),
+      formatUserAgents(row.userAgents),
+      formatPatternList(row.allow, 'allow'),
+      formatPatternList(row.disallow, 'disallow', row.allow),
+      formatOtherList(row.other),
       '|'
     ].join('|'))
   }

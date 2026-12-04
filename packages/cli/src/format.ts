@@ -6,7 +6,7 @@ export const HELP = `robots-txt-optimizer — validate, test, and optimize robot
 Usage:
   robots-txt-optimizer check <file|url> [options]
   robots-txt-optimizer optimize <file|url> [--write] [--ai <preset>]
-  robots-txt-optimizer compare <before> <after> [--format text|json]
+  robots-txt-optimizer compare <before> <after> [--format text|json|markdown]
   robots-txt-optimizer crawlers <file|url> [--format text|json]
 
 <file|url> is a local path, "-" for stdin, or a URL/domain (example.com).

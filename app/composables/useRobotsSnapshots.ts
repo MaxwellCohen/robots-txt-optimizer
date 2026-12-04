@@ -5,9 +5,17 @@ export interface RobotsSnapshot {
   savedAt: string
 }
 
+export interface RecentRobotsSnapshot extends RobotsSnapshot {
+  /** Storage key, typically `host/robots.txt`. */
+  key: string
+  /** Best-effort site label for UI (hostname). */
+  label: string
+}
+
 const STORAGE_KEY = 'robots-txt-optimizer:snapshots'
 const MAX_SNAPSHOTS = 50
 const MAX_SNAPSHOT_CHARS = 200_000
+const MAX_RECENT = 8
 
 function snapshotKey(url: string): string {
   try {
@@ -15,6 +23,14 @@ function snapshotKey(url: string): string {
     return `${parsed.host}${parsed.pathname}`
   } catch {
     return url
+  }
+}
+
+function labelForKey(key: string): string {
+  try {
+    return new URL(`https://${key}`).host
+  } catch {
+    return key.split('/')[0] || key
   }
 }
 
@@ -48,5 +64,17 @@ export function useRobotsSnapshots() {
     return previous && previous.text !== text ? previous : null
   }
 
-  return { recordSnapshot }
+  const recent = computed((): RecentRobotsSnapshot[] =>
+    Object.entries(snapshots.value)
+      .sort(([, a], [, b]) => b.savedAt.localeCompare(a.savedAt))
+      .slice(0, MAX_RECENT)
+      .map(([key, snapshot]) => ({
+        key,
+        label: labelForKey(key),
+        text: snapshot.text,
+        savedAt: snapshot.savedAt
+      }))
+  )
+
+  return { recordSnapshot, recent }
 }

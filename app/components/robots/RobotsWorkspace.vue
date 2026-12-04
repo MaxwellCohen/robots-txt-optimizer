@@ -8,7 +8,7 @@ import { diagnoseFetch } from '@robots-txt-optimizer/core/fetch'
 const route = useRoute()
 const router = useRouter()
 const { loading, error, lastResult, lastRequestedUrl, fetchRobotsTxt } = useRobotsFetch()
-const { recordSnapshot } = useRobotsSnapshots()
+const { recordSnapshot, recent } = useRobotsSnapshots()
 const { analysis, analyzing, runAnalysis, debouncedAnalyze } = useRobotsAnalysis()
 const { textFromQuery, textWrittenToQuery, decodeTextFromQuery, debouncedSyncTextToUrl } = useRobotsTextUrl()
 const { simulationFromQuery, decodeSimulationFromQuery, debouncedSyncSimulationToUrl } = useSimulationUrl()
@@ -156,7 +156,9 @@ const reportSource = computed(() => loadedUrl.value || shareUrl.value || null)
       :fetch-error="error"
       :loaded-url="loadedUrl"
       :validation-issues="analysis?.validation.issues ?? []"
+      :recent="recent"
       @analyze-url="analyzeUrl"
+      @open-recent="analyzeUrl($event.label)"
     />
 
     <RobotsChangeBanner
