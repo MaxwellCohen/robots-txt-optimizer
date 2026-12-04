@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { compareRobotsTxt, type RobotsComparison } from '@robots-txt-optimizer/core'
+import {
+  compareRobotsTxt,
+  formatComparisonReport,
+  type RobotsComparison
+} from '@robots-txt-optimizer/core'
 import { useDebounceFn } from '@vueuse/core'
 
 useSeoMeta({
@@ -77,6 +81,37 @@ const recompare = useDebounceFn(() => {
 }, 300)
 
 watch(() => [sides[0].text, sides[1].text], recompare)
+
+const comparisonReport = computed(() => {
+  if (!comparison.value) {
+    return ''
+  }
+  const [before, after] = sides
+  return formatComparisonReport(comparison.value, {
+    beforeSource: before.url.trim() || undefined,
+    afterSource: after.url.trim() || undefined
+  })
+})
+
+function copyComparisonReport() {
+  if (!comparisonReport.value) {
+    return
+  }
+  return copyWithToast(comparisonReport.value, 'Comparison report copied')
+}
+
+function downloadComparisonReport() {
+  if (!import.meta.client || !comparisonReport.value) {
+    return
+  }
+  const blob = new Blob([comparisonReport.value], { type: 'text/markdown;charset=utf-8' })
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = 'robots-txt-comparison.md'
+  link.click()
+  URL.revokeObjectURL(objectUrl)
+}
 
 onMounted(() => {
   for (const side of sides) {
@@ -180,15 +215,34 @@ onMounted(() => {
       :ui="{ root: 'overflow-hidden' }"
     >
       <template #header>
-        <div class="flex items-center gap-2">
-          <UIcon
-            name="i-lucide-git-compare"
-            class="size-5"
-            aria-hidden="true"
-          />
-          <h2 class="font-semibold">
-            Differences
-          </h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <UIcon
+              name="i-lucide-git-compare"
+              class="size-5"
+              aria-hidden="true"
+            />
+            <h2 class="font-semibold">
+              Differences
+            </h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <UButton
+              icon="i-lucide-copy"
+              variant="outline"
+              size="sm"
+              @click="copyComparisonReport"
+            >
+              Copy report
+            </UButton>
+            <UButton
+              icon="i-lucide-download"
+              size="sm"
+              @click="downloadComparisonReport"
+            >
+              Download .md
+            </UButton>
+          </div>
         </div>
       </template>
       <RobotsComparisonDetails :comparison="comparison" />

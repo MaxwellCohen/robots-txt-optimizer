@@ -7,6 +7,7 @@ import {
   crawlerPolicyFromPreset,
   findBlockedSitemapUrls,
   formatAnalysisReport,
+  formatComparisonReport,
   parseRobotsTxt
 } from '@robots-txt-optimizer/core'
 import { diagnoseFetch } from '@robots-txt-optimizer/core/fetch'
@@ -169,7 +170,11 @@ async function runOptimize(input: LoadedInput, values: CliValues, io: CliIO): Pr
 
 async function runCompare(before: LoadedInput, after: LoadedInput, values: CliValues, io: CliIO): Promise<number> {
   const comparison = compareRobotsTxt(before.text, after.text)
-  if (values.format === 'json') {
+  const format = values.format ?? 'text'
+  if (format !== 'text' && format !== 'json' && format !== 'markdown') {
+    throw new UsageError(`compare --format must be text, json, or markdown (got "${format}")`)
+  }
+  if (format === 'json') {
     io.stdout(`${JSON.stringify({
       before: before.label,
       after: after.label,
@@ -177,6 +182,13 @@ async function runCompare(before: LoadedInput, after: LoadedInput, values: CliVa
       crawlerChanges: comparison.crawlerChanges.map(c => ({ token: c.crawler.token, before: c.before, after: c.after })),
       diff: comparison.diff.filter(line => line.type !== 'same')
     }, null, 2)}\n`)
+    return 0
+  }
+  if (format === 'markdown') {
+    io.stdout(formatComparisonReport(comparison, {
+      beforeSource: before.label,
+      afterSource: after.label
+    }))
     return 0
   }
 

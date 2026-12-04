@@ -80,6 +80,10 @@ export {
   type RobotsComparison,
   type VerdictChange
 } from './compare'
+export {
+  formatComparisonReport,
+  type ComparisonReportOptions
+} from './format-comparison'
 export { getRobotsTemplates, type RobotsTemplate } from './templates'
 export {
   findBlockedSitemapUrls,
