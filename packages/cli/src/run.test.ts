@@ -70,6 +70,14 @@ describe('check', () => {
     expect(JSON.parse(out())).toMatchObject({ ok: true, source: 'https://example.com/robots.txt' })
   })
 
+  it('prints a Markdown analysis report', async () => {
+    const { io, out } = createIO({ 'robots.txt': robots })
+    expect(await run(['check', 'robots.txt', '--format', 'markdown'], io)).toBe(0)
+    expect(out()).toContain('# robots.txt analysis')
+    expect(out()).toContain('## Path simulation')
+    expect(out()).toContain('## Optimization suggestions')
+  })
+
   it('fails when the server returns a 5xx', async () => {
     const { io } = createIO({})
     io.fetch = (async () => new Response('down', { status: 503 })) as typeof fetch

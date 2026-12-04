@@ -6,6 +6,7 @@ import {
   CRAWLER_CATEGORY_LABELS,
   crawlerPolicyFromPreset,
   findBlockedSitemapUrls,
+  formatAnalysisReport,
   parseRobotsTxt
 } from '@robots-txt-optimizer/core'
 import { diagnoseFetch } from '@robots-txt-optimizer/core/fetch'
@@ -23,8 +24,8 @@ async function runCheck(input: LoadedInput, values: CliValues, io: CliIO): Promi
     throw new UsageError(`--fail-on must be error, warning, or none (got "${failOn}")`)
   }
   const format = values.format ?? 'text'
-  if (!['text', 'json', 'github'].includes(format)) {
-    throw new UsageError(`--format must be text, json, or github (got "${format}")`)
+  if (!['text', 'json', 'github', 'markdown'].includes(format)) {
+    throw new UsageError(`--format must be text, json, github, or markdown (got "${format}")`)
   }
 
   const analysisText = input.fetchRejected ? '' : input.text
@@ -105,6 +106,23 @@ async function runCheck(input: LoadedInput, values: CliValues, io: CliIO): Promi
       sitemaps: sitemapSummary,
       failures
     }, null, 2)}\n`)
+    return ok ? 0 : 1
+  }
+
+  if (format === 'markdown') {
+    const fullDiagnostics = input.fetchStatus !== undefined
+      ? diagnoseFetch({
+          text: input.text,
+          status: input.fetchStatus,
+          finalUrl: input.label,
+          contentType: input.fetchContentType ?? null,
+          source: 'server'
+        })
+      : []
+    io.stdout(formatAnalysisReport(analysis, {
+      source: input.label,
+      diagnostics: fullDiagnostics
+    }))
     return ok ? 0 : 1
   }
 

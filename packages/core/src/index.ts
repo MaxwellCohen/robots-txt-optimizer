@@ -46,6 +46,11 @@ export {
 export { explainPattern, explainOtherDirective } from './explain-pattern'
 export { formatDirectiveSummaryMarkdown } from './format-markdown'
 export {
+  formatAnalysisReport,
+  type AnalysisReportDiagnostic,
+  type AnalysisReportOptions
+} from './format-report'
+export {
   analyzeCrawlerAccess,
   applyCrawlerPolicy,
   collectUserAgentLines,

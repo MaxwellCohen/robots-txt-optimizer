@@ -3,6 +3,7 @@ import {
   defaultSimulationConfig,
   type SimulationConfig
 } from '@robots-txt-optimizer/core/simulation-config'
+import { diagnoseFetch } from '@robots-txt-optimizer/core/fetch'
 
 const route = useRoute()
 const router = useRouter()
@@ -134,6 +135,14 @@ const missingRobotsBanner = computed(() => {
   }
   return result.status
 })
+
+const reportDiagnostics = computed(() =>
+  lastResult.value
+    ? diagnoseFetch(lastResult.value, lastRequestedUrl.value ?? undefined)
+    : undefined
+)
+
+const reportSource = computed(() => loadedUrl.value || shareUrl.value || null)
 </script>
 
 <template>
@@ -192,6 +201,12 @@ const missingRobotsBanner = computed(() => {
         :document="analysis.document"
         :suggestions="analysis.suggestions"
         @apply-text="pastedText = $event"
+      />
+
+      <RobotsAnalysisReport
+        :analysis="analysis"
+        :source="reportSource"
+        :diagnostics="reportDiagnostics"
       />
     </template>
   </div>
