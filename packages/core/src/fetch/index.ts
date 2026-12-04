@@ -13,6 +13,7 @@ export { normalizeRobotsUrl } from './normalize-url'
 export {
   isSuccessfulRobotsFetch,
   isTextResponse,
+  looksLikeJsonDocument,
   validateFetchResult
 } from './validate-response'
 export {

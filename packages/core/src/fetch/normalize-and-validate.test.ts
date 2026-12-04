@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RobotsUrlError } from './errors'
 import { normalizeRobotsUrl } from './normalize-url'
-import { isSuccessfulRobotsFetch, isTextResponse, validateFetchResult } from './validate-response'
+import { isSuccessfulRobotsFetch, isTextResponse, looksLikeJsonDocument, validateFetchResult } from './validate-response'
 import type { FetchResult } from '../types'
 
 describe('normalizeRobotsUrl', () => {
@@ -64,11 +64,27 @@ describe('validateFetchResult', () => {
     expect(validateFetchResult({ ...base, status: 500 })).toBeNull()
   })
 
-  it('accepts robots bodies when Content-Type is not text/* but the payload is not HTML', () => {
+  it('accepts mislabeled application/json when the body is plain robots.txt', () => {
     expect(validateFetchResult({ ...base, contentType: 'application/json' })).toEqual({
       ...base,
       contentType: 'application/json'
     })
+  })
+
+  it('rejects JSON API error bodies even when Content-Type is text/plain', () => {
+    expect(validateFetchResult({
+      ...base,
+      contentType: 'text/plain',
+      text: '{"error":"not found","status":404}'
+    })).toBeNull()
+  })
+
+  it('rejects JSON API error bodies with application/json', () => {
+    expect(validateFetchResult({
+      ...base,
+      contentType: 'application/json',
+      text: '{"message":"Internal Server Error"}'
+    })).toBeNull()
   })
 
   it('accepts 2xx when Content-Type is missing but the body is plain robots.txt', () => {
@@ -98,6 +114,19 @@ describe('validateFetchResult', () => {
 
   it('accepts successful text responses', () => {
     expect(validateFetchResult(base)).toEqual(base)
+  })
+})
+
+describe('looksLikeJsonDocument', () => {
+  it('detects object and array JSON documents', () => {
+    expect(looksLikeJsonDocument('{"error":true}')).toBe(true)
+    expect(looksLikeJsonDocument('[{"id":1}]')).toBe(true)
+  })
+
+  it('rejects robots.txt and non-JSON text', () => {
+    expect(looksLikeJsonDocument('User-agent: *\nDisallow:')).toBe(false)
+    expect(looksLikeJsonDocument('{not json')).toBe(false)
+    expect(looksLikeJsonDocument('"just a string"')).toBe(false)
   })
 })
 

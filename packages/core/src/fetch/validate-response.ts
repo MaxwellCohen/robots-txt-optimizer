@@ -13,10 +13,24 @@ export function isSuccessfulRobotsFetch(status: number, contentType: string | nu
   return status >= 200 && status < 300 && isTextResponse(contentType)
 }
 
+/** True when the body parses as a JSON object/array (typical API error page). */
+export function looksLikeJsonDocument(text: string): boolean {
+  const head = text.slice(0, 512).trimStart()
+  if (!(head.startsWith('{') || head.startsWith('['))) {
+    return false
+  }
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return parsed !== null && typeof parsed === 'object'
+  } catch {
+    return false
+  }
+}
+
 /**
  * Returns a result suitable for analysis, or null when the response cannot be treated as robots.txt.
  * HTTP 404 is mapped to an empty file (crawlers assume no restrictions). Non-HTML 2xx bodies are
- * accepted even when servers omit or mislabel Content-Type.
+ * accepted even when servers omit or mislabel Content-Type, unless the body is a JSON document.
  */
 export function validateFetchResult(result: FetchResult): FetchResult | null {
   if (result.status === 429 || result.status >= 500) {
@@ -31,7 +45,7 @@ export function validateFetchResult(result: FetchResult): FetchResult | null {
     return null
   }
 
-  if (looksLikeHtml(result.text)) {
+  if (looksLikeHtml(result.text) || looksLikeJsonDocument(result.text)) {
     return null
   }
 
@@ -39,6 +53,6 @@ export function validateFetchResult(result: FetchResult): FetchResult | null {
     return result
   }
 
-  // application/octet-stream, missing Content-Type, etc.
+  // application/octet-stream, missing Content-Type, mislabeled application/json, etc.
   return result
 }
