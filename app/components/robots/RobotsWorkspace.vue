@@ -125,7 +125,8 @@ watch(simulationConfig, (config) => {
 /** Empty analysis from a client 4xx robots.txt response (crawlers assume no restrictions). */
 const missingRobotsBanner = computed(() => {
   const result = lastResult.value
-  if (!result || !analysis.value || pastedText.value.trim()) {
+  // Only while the editor still shows the empty fetched body — not after the user clears pasted edits.
+  if (!result || !analysis.value || fetchedText.value === null || fetchedText.value.trim()) {
     return null
   }
   if (result.status === 429 || result.status < 400 || result.status >= 500) {

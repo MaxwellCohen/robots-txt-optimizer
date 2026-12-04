@@ -1,5 +1,5 @@
 import type { FetchResult } from '../types'
-import { looksLikeHtml } from './diagnose'
+import { looksLikeHtml, looksLikeJsonDocument } from './diagnose'
 
 export function isTextResponse(contentType: string | null): boolean {
   if (!contentType) {
@@ -11,20 +11,6 @@ export function isTextResponse(contentType: string | null): boolean {
 
 export function isSuccessfulRobotsFetch(status: number, contentType: string | null): boolean {
   return status >= 200 && status < 300 && isTextResponse(contentType)
-}
-
-/** True when the body parses as a JSON object/array (typical API error page). */
-export function looksLikeJsonDocument(text: string): boolean {
-  const head = text.slice(0, 512).trimStart()
-  if (!(head.startsWith('{') || head.startsWith('['))) {
-    return false
-  }
-  try {
-    const parsed: unknown = JSON.parse(text)
-    return parsed !== null && typeof parsed === 'object'
-  } catch {
-    return false
-  }
 }
 
 /**
@@ -45,7 +31,7 @@ export function validateFetchResult(result: FetchResult): FetchResult | null {
     return null
   }
 
-  if (looksLikeHtml(result.text) || looksLikeJsonDocument(result.text)) {
+  if (looksLikeHtml(result.text) || looksLikeJsonDocument(result.text, result.contentType)) {
     return null
   }
 

@@ -16,6 +16,30 @@ export function looksLikeHtml(text: string): boolean {
   return head.startsWith('<!doctype html') || head.startsWith('<html') || head.includes('<head')
 }
 
+/** Avoid JSON.parse on multi-megabyte bodies (fetch cap is 2 MiB). */
+const MAX_JSON_SNIFF_BYTES = 64 * 1024
+
+/**
+ * True when the body is a JSON object/array (typical API error page).
+ * Oversized bodies are only treated as JSON when Content-Type says so.
+ */
+export function looksLikeJsonDocument(text: string, contentType?: string | null): boolean {
+  const head = text.slice(0, 512).trimStart()
+  if (!(head.startsWith('{') || head.startsWith('['))) {
+    return false
+  }
+  if (text.length > MAX_JSON_SNIFF_BYTES) {
+    const type = contentType?.split(';')[0]?.trim().toLowerCase() ?? ''
+    return type === 'application/json' || type === 'application/problem+json'
+  }
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return parsed !== null && typeof parsed === 'object'
+  } catch {
+    return false
+  }
+}
+
 function formatBytes(bytes: number): string {
   return bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KiB` : `${bytes} bytes`
 }
@@ -86,6 +110,12 @@ export function diagnoseFetch(result: FetchResult, requestedUrl?: string): Fetch
       severity: 'error',
       title: 'Response is an HTML page',
       detail: 'The server returned HTML (often a soft-404 or SPA fallback) instead of a plain-text robots.txt, so crawlers find no valid rules.'
+    })
+  } else if (looksLikeJsonDocument(result.text, result.contentType)) {
+    diagnostics.push({
+      severity: 'error',
+      title: 'Response is a JSON document',
+      detail: 'The server returned a JSON API payload instead of a plain-text robots.txt, so crawlers find no valid rules.'
     })
   } else if (type && type !== 'text/plain') {
     diagnostics.push({

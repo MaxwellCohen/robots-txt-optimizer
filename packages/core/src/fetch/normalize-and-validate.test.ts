@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { RobotsUrlError } from './errors'
 import { normalizeRobotsUrl } from './normalize-url'
-import { isSuccessfulRobotsFetch, isTextResponse, looksLikeJsonDocument, validateFetchResult } from './validate-response'
+import { looksLikeJsonDocument } from './diagnose'
+import { isSuccessfulRobotsFetch, isTextResponse, validateFetchResult } from './validate-response'
 import type { FetchResult } from '../types'
 
 describe('normalizeRobotsUrl', () => {
@@ -127,6 +128,12 @@ describe('looksLikeJsonDocument', () => {
     expect(looksLikeJsonDocument('User-agent: *\nDisallow:')).toBe(false)
     expect(looksLikeJsonDocument('{not json')).toBe(false)
     expect(looksLikeJsonDocument('"just a string"')).toBe(false)
+  })
+
+  it('does not treat oversized non-json Content-Type bodies as JSON without parsing', () => {
+    const huge = `{${'x'.repeat(70_000)}`
+    expect(looksLikeJsonDocument(huge, 'text/plain')).toBe(false)
+    expect(looksLikeJsonDocument(huge, 'application/json')).toBe(true)
   })
 })
 
