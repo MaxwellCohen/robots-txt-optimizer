@@ -1,10 +1,11 @@
 import { enforceRateLimit } from '../../utils/rate-limit'
-import { defineEventHandler, getQuery } from 'nuxt/server'
-import { buildAnalyzeResponseOrHttpError } from '../../utils/analyze-response'
+import { createError, defineEventHandler, getQuery } from 'nuxt/server'
+import { SimulationLimitError } from '../../utils/analyze-response'
+import { buildFetchedAnalyzePayload } from '../../utils/fetched-analyze'
 import { queryList } from '../../utils/query-list'
 import { toHttpError } from '../../utils/robots-errors'
 import { validateUrlQuery } from '../../utils/validate-query'
-import { diagnoseFetch, normalizeRobotsUrl, validateFetchResult } from '@robots-txt-optimizer/core/fetch'
+import { normalizeRobotsUrl } from '@robots-txt-optimizer/core/fetch'
 import { secureFetchRobotsTxt } from '@robots-txt-optimizer/core/node'
 
 /**
@@ -24,15 +25,15 @@ export default defineEventHandler(async (event) => {
   }
 
   const requestedUrl = normalizeRobotsUrl(query.url).toString()
-  const validated = validateFetchResult(fetched)
-  const { text, ...fetchInfo } = fetched
-
-  return {
-    url: fetched.finalUrl,
-    fetch: fetchInfo,
-    diagnostics: diagnoseFetch(fetched, requestedUrl),
-    analysis: validated
-      ? buildAnalyzeResponseOrHttpError(validated.text, { userAgents: query.agents, paths: query.paths })
-      : null
+  try {
+    return buildFetchedAnalyzePayload(fetched, requestedUrl, {
+      userAgents: query.agents,
+      paths: query.paths
+    })
+  } catch (err) {
+    if (err instanceof SimulationLimitError) {
+      throw createError({ statusCode: 400, message: err.message })
+    }
+    throw err
   }
 })

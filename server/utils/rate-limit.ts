@@ -7,6 +7,12 @@ const MAX_REQUESTS = 30
 const hits = new Map<string, { count: number, resetAt: number }>()
 let lastCleanup = 0
 
+/** Clears limiter state between unit tests. */
+export function resetRateLimitForTests() {
+  hits.clear()
+  lastCleanup = 0
+}
+
 function clientIp(req: Request) {
   const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   return forwarded || req.headers.get('x-real-ip') || 'unknown'
