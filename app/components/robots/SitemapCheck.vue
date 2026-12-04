@@ -121,16 +121,21 @@ const tableData = computed(() =>
         </span>
       </div>
 
-      <div class="flex gap-2">
+      <div class="flex flex-col gap-2 sm:flex-row">
         <UInput
           v-model="customSitemap"
           :placeholder="declaredSitemaps.length ? 'Or check another sitemap URL' : 'No Sitemap: lines found — enter a sitemap URL'"
           class="flex-1"
+          autocomplete="url"
+          inputmode="url"
+          aria-label="Sitemap URL to check"
           @keyup.enter="checkCustom"
         />
         <UButton
           variant="outline"
           :loading="loading && !declaredSitemaps.length"
+          :disabled="!customSitemap.trim()"
+          class="sm:shrink-0"
           @click="checkCustom"
         >
           Check

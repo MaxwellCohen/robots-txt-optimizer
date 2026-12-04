@@ -22,6 +22,7 @@ const route = useRoute()
 const copyWithToast = useCopyWithToast()
 
 const canExport = computed(() => pastedText.value.trim().length > 0)
+const canAnalyze = computed(() => url.value.trim().length > 0)
 
 function copyShareLink() {
   if (!import.meta.client) {
@@ -94,16 +95,22 @@ const templateItems = computed(() => [
         label="Website URL"
         hint="We'll fetch /robots.txt from this site"
       >
-        <div class="flex gap-2">
+        <div class="flex flex-col gap-2 sm:flex-row">
           <UInput
             v-model="url"
             placeholder="example.com"
             class="flex-1"
+            autocomplete="url"
+            inputmode="url"
+            aria-label="Website URL to fetch robots.txt from"
+            :disabled="props.loading"
             @keyup.enter="submitUrl"
           />
           <UButton
             :loading="props.loading"
+            :disabled="!canAnalyze"
             icon="i-lucide-search"
+            class="sm:shrink-0"
             @click="submitUrl"
           >
             Analyze

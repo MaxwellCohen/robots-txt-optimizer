@@ -24,3 +24,21 @@
 .dark {
   --ui-primary: var(--ui-color-primary-200);
 }
+
+/* Defer layout/paint for off-screen report and long panels. */
+.content-visibility-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 24rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}

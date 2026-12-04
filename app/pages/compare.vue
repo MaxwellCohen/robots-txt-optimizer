@@ -132,29 +132,39 @@ onMounted(() => {
             Download
           </UButton>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-col gap-2 sm:flex-row">
           <UInput
             v-model="side.url"
             placeholder="example.com"
             class="flex-1"
+            autocomplete="url"
+            inputmode="url"
+            :aria-label="`${labels[side.queryKey]} website URL`"
+            :disabled="side.fetcher.loading"
             @keyup.enter="load(side)"
           />
           <UButton
             :loading="side.fetcher.loading"
+            :disabled="!side.url.trim()"
             icon="i-lucide-cloud-download"
             variant="outline"
+            class="sm:shrink-0"
             @click="load(side)"
           >
             Fetch
           </UButton>
         </div>
-        <UAlert
+        <div
           v-if="side.fetcher.error"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-alert-circle"
-          :title="side.fetcher.error.message"
-        />
+          role="alert"
+        >
+          <UAlert
+            color="error"
+            variant="subtle"
+            icon="i-lucide-alert-circle"
+            :title="side.fetcher.error.message"
+          />
+        </div>
         <RobotsLineNumberTextarea
           v-model="side.text"
           :aria-label="`${labels[side.queryKey]} robots.txt content`"
@@ -165,12 +175,16 @@ onMounted(() => {
       </div>
     </div>
 
-    <UCard v-if="comparison">
+    <UCard
+      v-if="comparison"
+      :ui="{ root: 'overflow-hidden' }"
+    >
       <template #header>
         <div class="flex items-center gap-2">
           <UIcon
             name="i-lucide-git-compare"
             class="size-5"
+            aria-hidden="true"
           />
           <h2 class="font-semibold">
             Differences
@@ -179,5 +193,11 @@ onMounted(() => {
       </template>
       <RobotsComparisonDetails :comparison="comparison" />
     </UCard>
+    <UEmpty
+      v-else
+      icon="i-lucide-files"
+      title="Add two robots.txt files"
+      description="Fetch staging and production, or paste before and after content, to see what changed."
+    />
   </div>
 </template>

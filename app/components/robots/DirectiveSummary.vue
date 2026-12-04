@@ -105,6 +105,7 @@ const tableData = computed(() =>
       v-if="tableData.length > 0"
       :data="tableData"
       :columns="columns"
+      :ui="{ root: 'overflow-x-auto' }"
     >
       <template #userAgents-cell="{ row }">
         <ul

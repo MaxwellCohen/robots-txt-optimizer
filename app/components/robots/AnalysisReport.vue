@@ -61,9 +61,8 @@ function downloadReport() {
       </UButton>
     </template>
 
-    <RobotsLineNumberPre
-      :text="report"
-      class="max-h-96 overflow-auto text-xs"
-    />
+    <div class="max-h-96 overflow-auto content-visibility-auto">
+      <RobotsLineNumberPre :text="report" />
+    </div>
   </RobotsCollapsibleCard>
 </template>

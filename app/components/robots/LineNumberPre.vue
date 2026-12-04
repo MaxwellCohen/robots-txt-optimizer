@@ -18,6 +18,8 @@ const { lineNumbers, syncScroll } = useLineGutter(() => props.text)
     >{{ lineNumbers }}</pre>
     <pre
       class="m-0 min-w-0 flex-1 overflow-auto p-4 text-sm font-mono leading-5"
+      tabindex="0"
+      aria-label="File contents"
       @scroll="syncScroll($event, gutterEl)"
     >{{ text }}</pre>
   </div>

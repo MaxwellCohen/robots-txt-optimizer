@@ -10,22 +10,27 @@ const errorCount = computed(() => props.validation.issues.filter(issue => issue.
 
 <template>
   <div class="space-y-4">
-    <UAlert
-      v-if="validation.ok"
-      color="primary"
-      variant="subtle"
-      icon="i-lucide-check-circle"
-      title="Validation passed"
-      description="No syntax errors found. Review warnings below if any."
-    />
-    <UAlert
-      v-else
-      color="error"
-      variant="subtle"
-      icon="i-lucide-x-circle"
-      title="Validation failed"
-      :description="`${errorCount} error(s) found`"
-    />
+    <div
+      role="status"
+      aria-live="polite"
+    >
+      <UAlert
+        v-if="validation.ok"
+        color="primary"
+        variant="subtle"
+        icon="i-lucide-check-circle"
+        title="Validation passed"
+        description="No syntax errors found. Review warnings below if any."
+      />
+      <UAlert
+        v-else
+        color="error"
+        variant="subtle"
+        icon="i-lucide-x-circle"
+        title="Validation failed"
+        :description="`${errorCount} error(s) found`"
+      />
+    </div>
 
     <div
       v-if="validation.issues.length > 0"
@@ -34,7 +39,10 @@ const errorCount = computed(() => props.validation.issues.filter(issue => issue.
       <h3 class="text-sm font-medium text-muted">
         Issues
       </h3>
-      <ul class="space-y-2">
+      <ul
+        class="space-y-2"
+        aria-label="Validation issues"
+      >
         <li
           v-for="issue in validation.issues"
           :key="`${issue.severity}:${issue.line ?? ''}:${issue.message}`"
