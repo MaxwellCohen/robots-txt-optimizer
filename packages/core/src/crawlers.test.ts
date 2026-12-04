@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   analyzeCrawlerAccess,
   applyCrawlerPolicy,
+  crawlerPolicyFromAccess,
   crawlerPolicyFromPreset,
   suggestCrawlerToken
 } from './crawlers'
@@ -42,6 +43,18 @@ describe('suggestCrawlerToken', () => {
     expect(suggestCrawlerToken('gptbot')).toBeNull()
     expect(suggestCrawlerToken('*')).toBeNull()
     expect(suggestCrawlerToken('MyInternalMonitor')).toBeNull()
+  })
+})
+
+describe('crawlerPolicyFromAccess', () => {
+  it('maps blocked AI crawlers to block and others to allow', () => {
+    const access = analyzeCrawlerAccess(parseRobotsTxt(
+      'User-agent: *\nDisallow:\n\nUser-agent: GPTBot\nDisallow: /\n'
+    ))
+    const policy = crawlerPolicyFromAccess(access)
+    expect(policy.GPTBot).toBe('block')
+    expect(policy.ClaudeBot).toBe('allow')
+    expect(policy.Googlebot).toBeUndefined()
   })
 })
 

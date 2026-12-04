@@ -170,6 +170,21 @@ export function crawlerPolicyFromPreset(preset: CrawlerPolicyPreset): CrawlerPol
   return policy
 }
 
+/**
+ * Seeds an editable AI crawler policy from current access analysis.
+ * `blocked` → block; `allowed` / `partial` → allow. Search crawlers are omitted.
+ */
+export function crawlerPolicyFromAccess(access: CrawlerAccess[]): CrawlerPolicy {
+  const policy: CrawlerPolicy = {}
+  for (const entry of access) {
+    if (entry.crawler.category === 'search') {
+      continue
+    }
+    policy[entry.crawler.token] = entry.status === 'blocked' ? 'block' : 'allow'
+  }
+  return policy
+}
+
 const POLICY_HEADER = '# AI crawler policy'
 
 /**

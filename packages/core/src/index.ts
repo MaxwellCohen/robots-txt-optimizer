@@ -60,6 +60,7 @@ export {
   collectUserAgentLines,
   CRAWLER_CATEGORY_LABELS,
   CRAWLER_POLICY_PRESETS,
+  crawlerPolicyFromAccess,
   crawlerPolicyFromPreset,
   findKnownCrawler,
   KNOWN_CRAWLERS,
