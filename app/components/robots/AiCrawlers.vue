@@ -3,9 +3,12 @@ import {
   applyCrawlerPolicy,
   CRAWLER_CATEGORY_LABELS,
   CRAWLER_POLICY_PRESETS,
+  crawlerPolicyFromAccess,
   crawlerPolicyFromPreset,
   type CrawlerAccess,
   type CrawlerCategory,
+  type CrawlerPolicy,
+  type CrawlerPolicyAction,
   type CrawlerPolicyPreset,
   type RobotsDocument
 } from '@robots-txt-optimizer/core'
@@ -34,23 +37,56 @@ const aiTotal = computed(() => aiEntries.value.length)
 
 const presets = Object.entries(CRAWLER_POLICY_PRESETS) as [CrawlerPolicyPreset, { label: string, description: string }][]
 
+const draftPolicy = ref<CrawlerPolicy>({})
+
+// Reseed only when the robots text changes — not on every new access array from re-analysis.
+watch(() => props.document.raw, () => {
+  draftPolicy.value = crawlerPolicyFromAccess(props.access)
+}, { immediate: true })
+
+function setAction(token: string, action: CrawlerPolicyAction) {
+  draftPolicy.value = { ...draftPolicy.value, [token]: action }
+}
+
 const toast = useToast()
 
 function applyPreset(preset: CrawlerPolicyPreset) {
-  emit('applyText', applyCrawlerPolicy(props.document, crawlerPolicyFromPreset(preset)))
+  const policy = crawlerPolicyFromPreset(preset)
+  draftPolicy.value = policy
+  emit('applyText', applyCrawlerPolicy(props.document, policy))
   toast.add({
     title: 'AI crawler policy applied',
     description: 'The editor now contains explicit groups for each AI crawler.',
     icon: 'i-lucide-check'
   })
 }
+
+function applyCustomPolicy() {
+  emit('applyText', applyCrawlerPolicy(props.document, draftPolicy.value))
+  toast.add({
+    title: 'Custom crawler policy applied',
+    description: 'Explicit allow/block groups were written for the AI crawlers you selected.',
+    icon: 'i-lucide-check'
+  })
+}
+
+const draftChangedCount = computed(() => {
+  const seeded = crawlerPolicyFromAccess(props.access)
+  let changed = 0
+  for (const [token, action] of Object.entries(draftPolicy.value)) {
+    if (seeded[token] !== action) {
+      changed++
+    }
+  }
+  return changed
+})
 </script>
 
 <template>
   <RobotsCollapsibleCard
     icon="i-lucide-bot"
     title="Search &amp; AI crawlers"
-    description="Which well-known crawlers can access your site root, and quick presets to change it"
+    description="Which well-known crawlers can access your site root, with presets or per-bot allow/block controls"
   >
     <template #badge>
       <UBadge
@@ -80,6 +116,29 @@ function applyPreset(preset: CrawlerPolicyPreset) {
       </div>
 
       <div
+        class="flex flex-col gap-3 rounded-lg border border-default p-3 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <p class="text-sm text-muted">
+          Toggle individual AI crawlers, then apply. Search engines stay unchanged.
+          <span
+            v-if="draftChangedCount"
+            class="text-default"
+          >
+            {{ draftChangedCount }} change{{ draftChangedCount === 1 ? '' : 's' }} pending.
+          </span>
+        </p>
+        <UButton
+          icon="i-lucide-check"
+          size="sm"
+          :disabled="draftChangedCount === 0"
+          class="sm:shrink-0"
+          @click="applyCustomPolicy"
+        >
+          Apply custom policy
+        </UButton>
+      </div>
+
+      <div
         v-for="group in categories"
         :key="group.category"
         class="space-y-2"
@@ -105,6 +164,29 @@ function applyPreset(preset: CrawlerPolicyPreset) {
                   · line {{ entry.line }}
                 </template>
               </p>
+              <div
+                v-if="entry.crawler.category !== 'search'"
+                class="mt-2 flex flex-wrap gap-1"
+                role="group"
+                :aria-label="`Policy for ${entry.crawler.token}`"
+              >
+                <UButton
+                  size="xs"
+                  :variant="draftPolicy[entry.crawler.token] === 'allow' ? 'solid' : 'outline'"
+                  :color="draftPolicy[entry.crawler.token] === 'allow' ? 'primary' : 'neutral'"
+                  @click="setAction(entry.crawler.token, 'allow')"
+                >
+                  Allow
+                </UButton>
+                <UButton
+                  size="xs"
+                  :variant="draftPolicy[entry.crawler.token] === 'block' ? 'solid' : 'outline'"
+                  :color="draftPolicy[entry.crawler.token] === 'block' ? 'error' : 'neutral'"
+                  @click="setAction(entry.crawler.token, 'block')"
+                >
+                  Block
+                </UButton>
+              </div>
             </div>
             <UBadge
               :color="crawlerStatusStyle[entry.status].color"

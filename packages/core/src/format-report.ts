@@ -1,5 +1,6 @@
 import { CRAWLER_CATEGORY_LABELS, type CrawlerCategory } from './crawlers-data'
 import { formatDirectiveSummaryMarkdown } from './format-markdown'
+import { escapeMarkdownTableCell, fenceMarkdownCodeBlock } from './markdown-escape'
 import type { RobotsAnalysis } from './types'
 
 /** Subset of fetch diagnostics suitable for embedding in a Markdown report. */
@@ -33,7 +34,7 @@ function formatValidation(analysis: RobotsAnalysis): string[] {
   }
   lines.push('', '| Severity | Line | Message |', '| --- | --- | --- |')
   for (const issue of validation.issues) {
-    lines.push(`| ${issue.severity} | ${issue.line ?? '—'} | ${issue.message.replace(/\|/g, '\\|')} |`)
+    lines.push(`| ${issue.severity} | ${issue.line ?? '—'} | ${escapeMarkdownTableCell(issue.message)} |`)
   }
   return lines
 }
@@ -45,7 +46,7 @@ function formatDiagnostics(diagnostics: AnalysisReportDiagnostic[]): string[] {
   const lines = ['## Fetch diagnostics', '', '| Severity | Finding | Detail |', '| --- | --- | --- |']
   for (const diagnostic of diagnostics) {
     lines.push(
-      `| ${diagnostic.severity} | ${diagnostic.title.replace(/\|/g, '\\|')} | ${diagnostic.detail.replace(/\|/g, '\\|')} |`
+      `| ${diagnostic.severity} | ${escapeMarkdownTableCell(diagnostic.title)} | ${escapeMarkdownTableCell(diagnostic.detail)} |`
     )
   }
   return lines
@@ -64,7 +65,7 @@ function formatCrawlers(analysis: RobotsAnalysis): string[] {
       const notes = entry.hasSpecificGroup
         ? `Own group (${entry.matchedAgents.join(', ')})${entry.line ? `; line ${entry.line}` : ''}`
         : 'Uses the * group'
-      lines.push(`| ${mdCode(entry.crawler.token)} | ${entry.status} | ${notes.replace(/\|/g, '\\|')} |`)
+      lines.push(`| ${mdCode(entry.crawler.token)} | ${entry.status} | ${escapeMarkdownTableCell(notes)} |`)
     }
     lines.push('')
   }
@@ -87,7 +88,7 @@ function formatPathSimulation(analysis: RobotsAnalysis): string[] {
       ? `Line ${verdict.matchingLine}: ${verdict.matchedRuleType} ${verdict.matchedRule}`
       : verdict.matchedRule
     lines.push(
-      `| ${mdCode(verdict.userAgent)} | ${mdCode(verdict.path)} | ${verdict.allowed ? 'Allowed' : 'Blocked'} | ${String(rule).replace(/\|/g, '\\|')} |`
+      `| ${mdCode(verdict.userAgent)} | ${mdCode(verdict.path)} | ${verdict.allowed ? 'Allowed' : 'Blocked'} | ${escapeMarkdownTableCell(String(rule))} |`
     )
   }
   return lines
@@ -102,7 +103,7 @@ function formatSuggestions(analysis: RobotsAnalysis): string[] {
   lines.push('| Type | Lines | Message |', '| --- | --- | --- |')
   for (const suggestion of analysis.suggestions) {
     lines.push(
-      `| ${suggestion.type} | ${suggestion.lines.join(', ') || '—'} | ${suggestion.message.replace(/\|/g, '\\|')} |`
+      `| ${suggestion.type} | ${suggestion.lines.join(', ') || '—'} | ${escapeMarkdownTableCell(suggestion.message)} |`
     )
   }
   return lines
@@ -141,9 +142,7 @@ export function formatAnalysisReport(
     sections.push([
       '## Optimized robots.txt',
       '',
-      '```robots.txt',
-      analysis.optimizedText.trimEnd(),
-      '```'
+      fenceMarkdownCodeBlock(analysis.optimizedText.trimEnd(), 'robots.txt')
     ])
   }
 

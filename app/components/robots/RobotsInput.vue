@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { FetchError, ValidationIssue } from '@robots-txt-optimizer/core'
 import { getRobotsTemplates } from '@robots-txt-optimizer/core/templates'
+import type { RecentRobotsSnapshot } from '../../composables/useRobotsSnapshots'
 
 const emit = defineEmits<{
   analyzeUrl: [url: string]
+  openRecent: [snapshot: RecentRobotsSnapshot]
 }>()
 
 const props = defineProps<{
@@ -11,6 +13,7 @@ const props = defineProps<{
   fetchError?: FetchError | null
   loadedUrl?: string | null
   validationIssues?: ValidationIssue[]
+  recent?: RecentRobotsSnapshot[]
 }>()
 
 const url = defineModel<string>('url', { default: '' })
@@ -117,6 +120,27 @@ const templateItems = computed(() => [
           </UButton>
         </div>
       </UFormField>
+
+      <div
+        v-if="props.recent?.length"
+        class="flex flex-wrap items-center gap-2"
+      >
+        <span class="text-xs text-muted">
+          Recent
+        </span>
+        <UButton
+          v-for="snapshot in props.recent"
+          :key="snapshot.key"
+          size="xs"
+          variant="soft"
+          color="neutral"
+          :disabled="props.loading"
+          :aria-label="`Re-analyze ${snapshot.label}`"
+          @click="emit('openRecent', snapshot)"
+        >
+          {{ snapshot.label }}
+        </UButton>
+      </div>
 
       <p
         v-if="props.loadedUrl"

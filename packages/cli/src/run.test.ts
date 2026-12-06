@@ -182,4 +182,12 @@ describe('compare', () => {
     expect(out()).toContain('- Disallow: /a')
     expect(out()).toContain('Googlebot /b: allowed → blocked')
   })
+
+  it('prints a Markdown comparison report', async () => {
+    const { io, out } = createIO({ 'a.txt': 'User-agent: *\nDisallow: /a', 'b.txt': 'User-agent: *\nDisallow: /b' })
+    expect(await run(['compare', 'a.txt', 'b.txt', '--format', 'markdown'], io)).toBe(0)
+    expect(out()).toContain('# robots.txt comparison')
+    expect(out()).toContain('## Path verdict changes')
+    expect(out()).toContain('## Text diff')
+  })
 })

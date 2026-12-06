@@ -46,6 +46,10 @@ export {
 export { explainPattern, explainOtherDirective } from './explain-pattern'
 export { formatDirectiveSummaryMarkdown } from './format-markdown'
 export {
+  escapeMarkdownTableCell,
+  fenceMarkdownCodeBlock
+} from './markdown-escape'
+export {
   formatAnalysisReport,
   type AnalysisReportDiagnostic,
   type AnalysisReportOptions
@@ -56,6 +60,7 @@ export {
   collectUserAgentLines,
   CRAWLER_CATEGORY_LABELS,
   CRAWLER_POLICY_PRESETS,
+  crawlerPolicyFromAccess,
   crawlerPolicyFromPreset,
   findKnownCrawler,
   KNOWN_CRAWLERS,
@@ -75,6 +80,10 @@ export {
   type RobotsComparison,
   type VerdictChange
 } from './compare'
+export {
+  formatComparisonReport,
+  type ComparisonReportOptions
+} from './format-comparison'
 export { getRobotsTemplates, type RobotsTemplate } from './templates'
 export {
   findBlockedSitemapUrls,
